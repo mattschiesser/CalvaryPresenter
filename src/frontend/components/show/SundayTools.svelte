@@ -20,6 +20,40 @@
     import {convertText} from "../../converters/txt"
     import {chartLyrics} from "../../../types/planLyrics"
 
+    import SermonPreview from "./SermonPreview.svelte"
+    import {kinds,block,compose,fillSermon,palettes,type Palette,type Block} from "./sermonSlides"
+
+    let outline:Block[]=[block("Title")]
+    let current=0
+    let theme:Palette="Advent"
+    const context=document.createElement("canvas").getContext("2d")
+    function width(text:string,size:number,bold:boolean){
+        if(!context)return text.length*size*.62
+        context.font=(bold?"700 ":"400 ")+size+"px Arial"
+        return context.measureText(text).width
+    }
+    $: deck=compose(outline,theme,width)
+    $: previewPages=deck.pages.filter(x=>x.index===current)
+    function selectSection(index:number){
+        current=index
+        page=0
+        query=error=info=""
+        lookupId++
+        finding=false
+    }
+    function moveSection(offset:number){
+        const next=current+offset
+        const list=[...outline]
+        list.splice(next,0,...list.splice(current,1))
+        outline=list
+        selectSection(next)
+    }
+    function acceptReading(){
+        if(kind!=="Sermon")return
+        outline[current]={kind:"Scripture",text:body,source:title,citation}
+        title=body=citation=""
+    }
+
     export let project: Project
     export let projectId: string
     import BackgroundLibrary from "./BackgroundLibrary.svelte"
@@ -71,6 +105,7 @@
                 savedKey=result.saved;apiKey=""
                 title=result.title;body=result.body;page=0
                 citation="© 2001 Crossway · www.esv.org"
+                acceptReading()
                 info="Check the reference before saving."
                 return
             }
@@ -81,6 +116,7 @@
             title=result.title+" · "+name
             citation=bible.attributionString || bible.copyright || (bible.attributionRequired ? name : "")
             body=result.body;page=0
+            acceptReading()
             info="Review the passage and translation before saving."
         }catch(e){if(token===lookupId)error=String(e)}
         finally{if(token===lookupId)finding=false}
@@ -88,6 +124,10 @@
     function chooseKind(value:string){
         if(kind===value)return
         lookupId++;finding=false;kind=value;error="";info="";page=0;citation=""
+        if(value==="Sermon"){
+            const sermon=items.find(x=>x.type==="show_placeholder"&&x.name==="Sermon slides")||items.find(x=>x.type==="section"&&x.name==="Sermon")
+            if(sermon)target=sermon.id
+        }
         if(value==="Scripture"){title="";body=""}
     }
     let status = "", busy = false, generation = 0
@@ -100,6 +140,10 @@
 
     function open(which: string) {
         mode = which
+        outline=[block("Title")]
+        selectSection(0)
+        const last=stored<Palette>("sermonPalette","Advent")
+        theme=Object.hasOwn(palettes,last)?last:"Advent"
         page=0;query="";citation="";info="";finding=false;lookupId++
         apiKey=""
         void keyStatus("status")
@@ -115,7 +159,7 @@
         title = slot?.name || ""
         backdrop = ""
         body = ""
-        kind = /scripture|reading/i.test(title) ? "Scripture" : /song/i.test(title) ? "Song" : /countdown/i.test(title) ? "Media" : "Announcement"
+        kind = /^Sermon slides$/i.test(title) ? "Sermon" : /scripture|reading/i.test(title) ? "Scripture" : /song/i.test(title) ? "Song" : /countdown/i.test(title) ? "Media" : "Announcement"
         loop = items.slice(0, i + 1).reverse().find(x => x.type === "section")?.name === post ? post : pre
         if(which==="loop") loadTiming()
         dialog.showModal()
@@ -155,12 +199,17 @@
                 history({ id:"UPDATE", newData:{key:"shows",data:next}, oldData:{id:projectId}, location:{page:"show",id:"project_key"} })
                 activeShow.set({ ...refs[0], index: place.index })
             } else {
-                if (!title.trim() || (!content.length && kind!=="Announcement")) throw Error("Enter a title and slide text.")
+                if (kind!=="Sermon" && (!title.trim() || (!content.length && kind!=="Announcement"))) throw Error("Enter a title and slide text.")
                 if(kind==="Announcement" && ((from && until && from>until) || !Number.isInteger(seconds) || seconds<1 || seconds>120)) throw Error("Check the dates and choose 1 to 120 seconds.")
                 if(kind==="Scripture" && version)remember("version",version)
                 let show = new ShowObj(false,"presentation","default",Date.now(),false)
                 show.name=checkName(title.trim())
-                if(kind==="Song"){
+                if(kind==="Sermon"){
+                    const name=outline.find(b=>b.kind==="Title")?.text||outline[0].text
+                    show.name=checkName(name.trim().split(/\r?\n/)[0].slice(0,100))
+                    fillSermon(show,outline,theme,backdrop,width,uid)
+                    remember("sermonPalette",theme)
+                }else if(kind==="Song"){
                     const parsed=chartLyrics(body)
                     const entry=convertText({name:title.trim(),category:"song",text:parsed.text,noFormatting:true,returnData:true,open:false})
                     const t={...stored("defaultTheme",standard)}
@@ -346,7 +395,7 @@
             </select>
         </label>
         <div class="types">
-            {#each ["Song","Scripture","Announcement","Media"] as option}
+            {#each ["Song","Scripture","Sermon","Announcement","Media"] as option}
                 <button class:primary={kind === option} on:click={() => chooseKind(option)}>{option}</button>
             {/each}
         </div>
@@ -354,7 +403,31 @@
             <label>Images or videos<input type="file" accept="video/*,image/*" multiple bind:files /></label>
             <p>Keep files in their current folder. For countdown playback, add one five-minute video to Warm-up.</p>
         {:else}
-            {#if kind==="Scripture"}
+            {#if kind==="Sermon"}
+                <div class="fields">
+                    <label>Outline · {deck.pages.length} slides
+                        <select value={current} disabled={finding} on:change={e=>selectSection(+e.currentTarget.value)}>
+                            {#each outline as entry,i}
+                                <option value={i}>{i+1}. {entry.kind} · {entry.text.slice(0,32)}</option>
+                            {/each}
+                        </select>
+                    </label>
+                    <label>Style<select bind:value={theme}>{#each Object.keys(palettes) as t}<option>{t}</option>{/each}</select></label>
+                </div>
+                <div class="fields">
+                    <button disabled={finding||!current} on:click={()=>moveSection(-1)}>Move up</button>
+                    <button disabled={finding||current===outline.length-1} on:click={()=>moveSection(1)}>Move down</button>
+                    <button disabled={finding||outline.length===1} on:click={()=>{outline=outline.filter((_,i)=>i!==current);selectSection(Math.max(0,current-1))}}>Remove section</button>
+                </div>
+                <div class="fields">
+                    <span>Add</span>
+                    {#each kinds as option}
+                        <button disabled={finding} on:click={()=>{outline=[...outline,block(option)];selectSection(outline.length-1)}}>{option}</button>
+                    {/each}
+                </div>
+                <p>Editing {current+1} · {outline[current].kind}. New sections go at the end.</p>
+            {/if}
+            {#if kind==="Scripture" || (kind==="Sermon" && outline[current].kind==="Scripture")}
                 <label>Bible translation
                     <select disabled={finding} bind:value={version} on:change={()=>{apiKey="";body="";title="";citation="";info="";error=""}}>
                         <option value={esv}>ESV · English Standard Version</option>
@@ -384,6 +457,19 @@
                     <label>Headline color<input type="color" bind:value={accent}/></label>
                 </div>
             {/if}
+            {#if kind==="Sermon"}
+                <label>{outline[current].kind}
+                    <textarea class="edit" rows="3" disabled={finding} readonly={!!outline[current].citation} bind:value={outline[current].text} on:input={()=>{page=0;error=""}}></textarea>
+                </label>
+                <label>{outline[current].kind==="Title"?"Series or passage":outline[current].kind==="Scripture"?"Reference and translation":outline[current].kind==="Quotation"?"Author and source":"Supporting reference (optional)"}
+                    <input class="edit" disabled={finding} readonly={!!outline[current].citation} bind:value={outline[current].source}/>
+                </label>
+                {#if outline[current].citation}
+                    <button disabled={finding} on:click={()=>{outline[current]=block("Scripture");page=0}}>Clear passage</button>
+                {/if}
+                {#if !["Sermon slides","Sermon"].includes(items.find(x=>x.id===target)?.name||"")}<p>Check the location above. Automatic recording requires an item inside the Sermon section.</p>{/if}
+                <SermonPreview pages={previewPages} bind:page {theme} {backdrop}/>
+            {:else}
             <label>{kind==="Scripture"?"Passage and translation":kind==="Announcement"?"Headline":"Song title"}<input class="edit" readonly={kind==="Scripture" && version===esv} bind:value={title}/></label>
             <label>{kind==="Song"?"Lyrics or ChordPro":kind==="Scripture"?"Passage text":"Details"}
                 <textarea class="edit" readonly={kind==="Scripture" && version===esv} rows="4" bind:value={body} on:input={()=>page=0} placeholder="Leave a blank line between slides"></textarea>
@@ -398,8 +484,9 @@
                     <div class="fields"><button disabled={page<=0} on:click={()=>page--}>Previous</button><span>Preview {page+1} / {content.length}</span><button disabled={page>=content.length-1} on:click={()=>page++}>Next</button></div>
                 {/if}
             {/if}
+            {/if}
             <div class="types">
-                <BackgroundLibrary apply={path=>backdrop=path} sample={content[0]?.join("\n") || title} label={backdrop ? "Change background" : "Backgrounds"} />
+                <BackgroundLibrary apply={path=>backdrop=path} sample={kind==="Sermon"?outline[current].text:content[0]?.join("\n") || title} label={backdrop ? "Change background" : "Backgrounds"} />
                 {#if backdrop}
                     <img style="width:86px;aspect-ratio:16/9;object-fit:cover;border-radius:4px" src={encodeFilePath(backdrop)} alt="Current background" />
                     <button on:click={()=>backdrop=""}>Remove</button>
@@ -473,6 +560,7 @@
     input[type=checkbox] { width:18px; height:18px; }
     textarea { resize:vertical; min-height:80px; }
     .fields {display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+    .fields select{max-width:100%;min-width:0}
     .fields input.edit,.fields label{flex:1;min-width:110px;margin:0}
     .fields input{min-width:0;box-sizing:border-box;max-width:100%}
     .preview{display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:16/9;background:#0c1b32 center/cover;text-align:center;border-radius:7px;text-shadow:0 2px 5px black;margin:10px 0}
