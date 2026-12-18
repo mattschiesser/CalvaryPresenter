@@ -4,6 +4,7 @@ export interface Projects {
     [key: string]: Project
 }
 export interface Project {
+    calvaryLoops?: Record<string,import("./servicePackage").LoopPreset>
     id?: string
     deleted?: boolean // cloud sync deleted
     name: string

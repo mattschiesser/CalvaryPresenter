@@ -117,7 +117,22 @@
         body = ""
         kind = /scripture|reading/i.test(title) ? "Scripture" : /song/i.test(title) ? "Song" : /countdown/i.test(title) ? "Media" : "Announcement"
         loop = items.slice(0, i + 1).reverse().find(x => x.type === "section")?.name === post ? post : pre
+        if(which==="loop") loadTiming()
         dialog.showModal()
+    }
+
+    function loadTiming(){
+        const preset=project.calvaryLoops?.[loop]
+        const fallback=stored("loop",{time:"10:45",minutes:5,interval:5,timed:true})
+        ;({time,minutes,interval,timed}=preset || fallback)
+        day=preset?.day || localDay()
+        startAt=preset?.startAt || ""
+        finishAt=preset?.finishAt || ""
+        opening=preset?.opening || false
+    }
+    function saveTiming(){
+        const data={...project.calvaryLoops,[loop]:{day,startAt,finishAt,time,minutes,interval,timed,opening}}
+        history({id:"UPDATE",newData:{key:"calvaryLoops",data},oldData:{id:projectId},location:{page:"show",id:"project_key"}})
     }
 
     function textBox(rows: string[], size = 76) {
@@ -254,6 +269,7 @@
             if (end && end <= Date.now()) throw Error("Service time passed while loading.")
             if (before !== signature() || $outLocked || !dialog.open) throw Error("Output changed. Start again.")
             remember("loop",{time,minutes,interval,timed})
+            saveTiming()
             const durations=queue.map(x=>x.duration)
             function display(frame:Frame){
                 setOutput("slide",frame.slide || null)
@@ -405,7 +421,7 @@
         {/if}
     {:else if mode === "loop"}
         <h2>Announcement playback</h2>
-        <label>Section<select bind:value={loop}><option>{pre}</option><option>{post}</option></select></label>
+        <label>Section<select value={loop} on:change={e=>{loop=e.currentTarget.value;loadTiming()}}><option>{pre}</option><option>{post}</option></select></label>
         <div class="fields">
             <label>Playback date<input type="date" bind:value={day}/></label>
             <label>Start at · optional<input type="time" bind:value={startAt}/></label>
@@ -430,6 +446,7 @@
     {/if}
     {#if error}<p role="alert">{error}</p>{/if}
     <div class="actions">
+        {#if mode==="loop"}<button disabled={busy} on:click={()=>{saveTiming();dialog.close()}}>Save timing only</button>{/if}
         <button on:click={() => { if (busy) stop(); dialog.close() }}>Cancel</button>
         <button class="primary" disabled={busy || finding || (mode === "loop" && $outLocked)} on:click={() => mode === "add" ? add() : run()}>
             {mode === "add" ? "Save to service" : busy ? "Loading…" : $outLocked ? "Output locked" : startAt ? "Arm scheduled loop" : "Start on output"}

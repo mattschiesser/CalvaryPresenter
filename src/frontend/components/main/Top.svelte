@@ -1,4 +1,5 @@
 <script lang="ts">
+    import ServiceTransfer from "../show/ServiceTransfer.svelte"
     import { sermonControls, sermonStatus } from "../../audio/sermon"
     import { slide } from "svelte/transition"
     import { activePopup, popupData, activeEdit, activePage, activeProfile, activeProject, activeShow, cloudUsers, dictionary, drawSettings, drawTool, os, outputDisplay, outputs, paintCache, profiles, saved, settingsTab, shows } from "../../stores"
@@ -114,6 +115,7 @@
         <TopButton id="stage" />
     </span>
     <span style="min-width: var(--navigation-width);width:max-content;flex-shrink:0;justify-content:flex-end;">
+        <ServiceTransfer />
         <button style="flex:none;padding:0 10px;font-weight:600;color:white" style:background={$sermonStatus.startsWith("●") ? "#a82239" : "#214365"} on:click={() => sermonControls.open()}>{$sermonStatus}</button>
         <TopButton id="draw" red={$drawTool === "fill" || ($drawTool === "zoom" && $drawSettings.zoom?.size !== 100) || !!($drawTool === "paint" && $paintCache?.length)} hideLabel />
         {#if !settingsDisabled}

@@ -99,6 +99,7 @@ export enum Main {
     OUTPUT = "OUTPUT",
     DOES_MEDIA_EXIST = "DOES_MEDIA_EXIST",
     GET_THUMBNAIL = "GET_THUMBNAIL",
+    SERVICE_TRANSFER = "SERVICE_TRANSFER",
     SERMON_AUDIO = "SERMON_AUDIO",
     ESV_LOOKUP = "ESV_LOOKUP",
     WORSHIP_TOOLS = "WORSHIP_TOOLS",
@@ -215,6 +216,7 @@ export enum Main {
 }
 
 export interface MainSendPayloads {
+    [Main.SERVICE_TRANSFER]: import("../servicePackage").TransferRequest
     [Main.SERMON_AUDIO]: import("../sermon").SermonRequest
     [Main.ESV_LOOKUP]: import("../esvPassage").EsvRequest
     [Main.WORSHIP_TOOLS]: "open" | "poll" | "close" | { service: string }
@@ -342,6 +344,7 @@ export interface MainSendPayloads {
 }
 
 export interface MainReturnPayloads {
+    [Main.SERVICE_TRANSFER]: Promise<import("../servicePackage").TransferResult>
     [Main.SERMON_AUDIO]: Promise<import("../sermon").SermonResult>
     [Main.ESV_LOOKUP]: Promise<import("../esvPassage").EsvResult>
     [Main.WORSHIP_TOOLS]: Promise<import("../worshipPlan").PlanningResult>

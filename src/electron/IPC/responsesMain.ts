@@ -1,3 +1,4 @@
+import {serviceTransfer} from "../serviceTransfer"
 import { openPublisher } from "../logosPublisher"
 import {sermonFiles} from "../sermonFiles"
 import { esvLookup } from "../esvLookup"
@@ -138,6 +139,7 @@ export const mainResponses: MainResponses = {
     // MEDIA
     [Main.DOES_MEDIA_EXIST]: (data) => doesMediaExist(data),
     [Main.GET_THUMBNAIL]: async (data) => await getThumbnail(data),
+    [Main.SERVICE_TRANSFER]: (action,e) => serviceTransfer(action,e.sender.id===getMainWindow()?.webContents.id && e.senderFrame===e.sender.mainFrame),
     [Main.SERMON_AUDIO]: (action,e) => sermonFiles(action,e.sender.id===getMainWindow()?.webContents.id && e.senderFrame===e.sender.mainFrame, take => openPublisher(getMainWindow()!, take)),
     [Main.ESV_LOOKUP]: (action,e) => esvLookup(action,e.sender.id===getMainWindow()?.webContents.id && e.senderFrame===e.sender.mainFrame),
     [Main.WORSHIP_TOOLS]: (action,e) => planning(action,getMainWindow(),e.sender.id),
