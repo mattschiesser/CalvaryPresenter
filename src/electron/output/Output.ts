@@ -4,6 +4,7 @@ import type { CaptureOptions } from "../capture/CaptureOptions"
 
 export class Output {
     window!: BrowserWindow
+    rehearsal?: boolean
     // hidden offscreen surface a displayed output is captured from; its window draws the surface's frames
     captureWindow?: BrowserWindow
     osr?: boolean // captured via offscreen paint events instead of the capturePage poll

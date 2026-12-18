@@ -22,6 +22,25 @@
     import DropArea from "../system/DropArea.svelte"
     import ShowHeader from "./ShowHeader.svelte"
 
+    import BackgroundLibrary from "./BackgroundLibrary.svelte"
+    import SongOrder from "./SongOrder.svelte"
+    import CalvaryDesk from "./CalvaryDesk.svelte"
+    let desk = false
+    let deskView: CalvaryDesk | undefined
+    function jumpSection(event: MouseEvent, index: number) {
+        if ($outLocked || event.ctrlKey || event.metaKey || event.shiftKey) return
+        deskView?.previewSection(index)
+        slideClick(event, index)
+    }
+    $: layoutHasMedia = layoutSlides.some(s=>!!s.background)
+    function applyBackdrop(path:string) {
+        if (isLocked || !currentShow) return
+        const slides = { ...currentShow.slides }
+        for (const id of Object.keys(slides)) {
+            slides[id] = { ...slides[id], settings: { ...slides[id].settings, backgroundImage:path } }
+        }
+        history({id:"UPDATE",newData:{data:slides,key:"slides"},oldData:{id:showId},location:{page:"show",id:"show_key"}})
+    }
     export let showId: string
     export let layout = ""
     export let projectIndex = -1
@@ -499,6 +518,27 @@
 
 <svelte:window on:keydown={keydown} on:keyup={keyup} on:mousedown={keyup} on:blur={blurred} />
 
+{#if !$focusMode && currentShow && !isLessons}
+    <div class="deskbar">
+        <strong>Calvary</strong>
+        <span>{currentShow.name}</span>
+        {#key showId}
+            <BackgroundLibrary apply={applyBackdrop} warning={layoutHasMedia ? "Existing layout media takes priority on slides where it is assigned." : ""} sample={currentShow.name} disabled={!!isLocked} scope="Apply to all slides in this show" />
+        {/key}
+        <button aria-pressed={!desk} on:click={() => desk = false}>Grid</button>
+        <button aria-pressed={desk} on:click={() => desk = true}>Service desk</button>
+    </div>
+    {#if currentShow.category==="song" && currentShow.layouts?.[activeLayout]}
+        {#key JSON.stringify([showId,activeLayout])}
+            <SongOrder {showId} layout={activeLayout} show={currentShow} slides={layoutSlides} locked={!!isLocked} take={jumpSection} />
+        {/key}
+    {/if}
+{/if}
+{#if desk && !$focusMode && currentShow && !isLessons}
+    {#key JSON.stringify([showId, activeLayout])}
+        <CalvaryDesk bind:this={deskView} {showId} layout={activeLayout} show={currentShow} slides={layoutSlides} locked={$outLocked} take={slideClick} />
+    {/key}
+{:else}
 <div class="main" class:padding={!$focusMode} style="display: contents;">
     <Autoscroll class={$focusMode || isLocked ? "" : "context #shows__close"} {offset} disabled={disableAutoScroll} {shouldSkipSmooth} bind:scrollElem style="display: flex;">
         <DropArea id="all_slides" selectChildren>
@@ -553,7 +593,13 @@
     </Autoscroll>
 </div>
 
+{/if}
 <style>
+    .deskbar { display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: #121e30; color: #ecf5ff; flex: none; }
+    .deskbar strong { color: #87c5ff; margin-right: 8px; }
+    .deskbar span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .deskbar button { cursor: pointer; padding: 6px 12px; border-radius: 5px; background: transparent; color: inherit; font: inherit; border: 1px solid #384d68; }
+    .deskbar button[aria-pressed=true] { background: #24588e; }
     .grid {
         display: flex;
         flex-wrap: wrap;

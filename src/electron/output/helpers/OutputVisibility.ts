@@ -41,6 +41,14 @@ export class OutputVisibility {
             if (!window || window.isDestroyed()) return false
         }
 
+        const runtime = OutputHelper.getOutput(output.id)
+        if (runtime.rehearsal) {
+            runtime.rehearsal = false
+            window.setParentWindow(null)
+            window.webContents.send(OUTPUT, { channel: "REHEARSAL", data: false })
+            OutputHelper.Lifecycle.updateWindowConstraints(output.id)
+        }
+
         if (output.invisible) {
             OutputHelper.setOutput(output.id, { ...OutputHelper.getOutput(output.id), invisible: true })
             if (window.isVisible()) this.hideWindow(window)
@@ -54,6 +62,22 @@ export class OutputVisibility {
         if (isSingleScreenAutoStartup) return false
 
         const bounds: Rectangle = this.resolveOutputBounds(output, autoPosition)
+
+        // A manual start on a laptop should not cover the operator or rewrite venue settings.
+        if (state && !autoStartup && autoPosition && displays.length === 1 && !output.boundsLocked &&
+            !output.stageOutput && !output.forcedResolution?.width && !output.ndi && !output.omt && !output.rtmp && !output.webrtc && !output.blackmagic) {
+            const preview = this.rehearsalBounds(displays[0].workArea, bounds)
+            runtime.rehearsal = true
+            OutputHelper.Lifecycle.updateWindowConstraints(output.id)
+            setOutputAlwaysOnTop(window, false)
+            if (mainWindow && !mainWindow.isDestroyed()) window.setParentWindow(mainWindow)
+            window.webContents.send(OUTPUT, { channel: "REHEARSAL", data: true })
+            OutputHelper.Bounds.disableWindowMoveListener()
+            window.setBounds(preview)
+            this.showWindow(window, false)
+            OutputHelper.Bounds.updateBounds({ id: output.id, bounds: preview })
+            return true
+        }
 
         const checkIfCovering = !force && !output.boundsLocked
         const windowCoveringMain = checkIfCovering ? this.amountCovered(bounds, this.getMainWindowBounds()) > 0.5 : false
@@ -108,6 +132,13 @@ export class OutputVisibility {
         }
 
         return outputBounds
+    }
+
+    static rehearsalBounds(area: Rectangle, source: Rectangle): Rectangle {
+        const ratio = source.width > 0 && source.height > 0 ? source.width / source.height : 16 / 9
+        const width = Math.max(1, Math.floor(Math.min(720, area.width * 0.36, area.height * 0.4 * ratio)))
+        const height = Math.max(1, Math.round(width / ratio))
+        return { x: area.x + area.width - width - 16, y: area.y + area.height - height - 16, width, height }
     }
 
     static getSecondDisplay(bounds: Rectangle) {

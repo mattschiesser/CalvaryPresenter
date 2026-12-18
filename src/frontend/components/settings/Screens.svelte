@@ -113,6 +113,17 @@
     function changeOutputScreen(e: any) {
         if (!currentScreen || !screenId) return
 
+        // On a laptop, let the main process place the window. A second UPDATE_BOUNDS
+        // would cover the operator and replace the saved projector coordinates.
+        if (screens.length === 1 && !currentScreen.stageOutput && !currentScreen.invisible &&
+            !currentScreen.boundsLocked && !currentScreen.forcedResolution?.width &&
+            !currentScreen.ndi && !currentScreen.omt && !currentScreen.rtmp && !currentScreen.webrtc && !currentScreen.blackmagic) {
+            activePopup.set(null)
+            alertMessage.set("")
+            toggleOutputs([screenId], { state: true })
+            return
+        }
+
         let alreadySelected = $outputs[screenId]?.screen === e.detail.id.toString()
 
         let bounds = e.detail.bounds

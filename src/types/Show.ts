@@ -16,6 +16,7 @@ export interface CustomFont {
 }
 
 export interface Show {
+    calvaryNotice?: {from:string;until:string;seconds:number;both:boolean}
     name: string
     id?: string // this id should not be stored (but often used in the program as a temporary value)
     origin?: string // "pco" | "churchApps" | "hymnary", etc.
@@ -320,6 +321,7 @@ export interface Chords {
 }
 
 export interface Layout {
+    songSectionOrder?: string[] // Stable numbering when the singing order changes
     id?: string
     name: string
     notes: string

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import BackgroundLibrary from "../../show/BackgroundLibrary.svelte"
     import type { Item } from "../../../../types/Show"
     import { activeDrawerTab, activeEdit, activePage, activeShow, showsCache, templates } from "../../../stores"
     import { mediaExtensions } from "../../../values/extensions"
@@ -60,6 +61,14 @@
 </script>
 
 <div class="tools">
+    {#if editSlide && !$showsCache[$activeShow?.id || ""]?.locked}
+        {#key slideId}
+            <BackgroundLibrary sample={editSlide.items?.[0]?.lines?.map(line=>line.text?.map(part=>part.value).join("")).join("\n") || ""} scope="Apply to this slide" apply={(path)=>{
+                settings = {...editSlide.settings,backgroundImage:path}
+                update()
+            }} />
+        {/key}
+    {/if}
     <div>
         <MaterialColorInput
             label="edit.background_color"

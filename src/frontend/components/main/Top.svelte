@@ -1,6 +1,6 @@
 <script lang="ts">
     import { slide } from "svelte/transition"
-    import { activeEdit, activePage, activeProfile, activeProject, activeShow, cloudUsers, dictionary, drawSettings, drawTool, os, outputDisplay, outputs, paintCache, profiles, saved, settingsTab, shows } from "../../stores"
+    import { activePopup, popupData, activeEdit, activePage, activeProfile, activeProject, activeShow, cloudUsers, dictionary, drawSettings, drawTool, os, outputDisplay, outputs, paintCache, profiles, saved, settingsTab, shows } from "../../stores"
     import { getCloudUsers } from "../../utils/cloudSync"
     import { translateText } from "../../utils/language"
     import { DEFAULT_DISPLAY_NAME } from "../../utils/SocketHelper"
@@ -101,7 +101,7 @@
             <div class="unsaved" />
         {/if}
         <!-- logo -->
-        <h1 style="align-self: center;width: 100%;padding: 0px 10px;text-align: center;font-size: 1.8em;">FreeShow</h1>
+        <h1 style="align-self: center;width: 100%;padding: 0px 10px;text-align: center;color:#85c4ff;font-size:clamp(14px,calc(var(--navigation-width) / 10),23px);">CalvaryPresenter</h1>
         <!-- <div class="logo">
             <img style="height: 35px;" src="./import-logos/freeshow.webp" alt="FreeShow-logo" draggable={false} />
             <h1 style="color: var(--text);font-size: 1.7em;">FreeShow</h1>
@@ -112,7 +112,7 @@
         <TopButton id="edit" disabled={editDisabled} />
         <TopButton id="stage" />
     </span>
-    <span style="width: var(--navigation-width);justify-content: flex-end;">
+    <span style="min-width: var(--navigation-width);width:max-content;flex-shrink:0;justify-content:flex-end;">
         <TopButton id="draw" red={$drawTool === "fill" || ($drawTool === "zoom" && $drawSettings.zoom?.size !== 100) || !!($drawTool === "paint" && $paintCache?.length)} hideLabel />
         {#if !settingsDisabled}
             <TopButton id="settings" hideLabel />
@@ -135,6 +135,7 @@
                 </div>
             {/if}
         </MaterialButton> -->
+        <Button title="Choose output screen" on:click={() => {popupData.set({activateOutput:true});activePopup.set("choose_screen")}}>Screens</Button>
         <Button id="output_window_button" title={translateText(`menu.${$outputDisplay ? (confirm ? "again_confirm" : "_title_display_stop") : "_title_display"} [Ctrl+O]`, $dictionary)} style={$outputDisplay || disableClick ? "" : "border-bottom: 2px solid var(--secondary);"} on:click={toggleOutput} class="context #output display {$outputDisplay ? 'on' : 'off'}" red={$outputDisplay} disabled={noPhysicalOutputWindows}>
             {#if $outputDisplay}
                 {#if confirm}
@@ -146,6 +147,7 @@
                 <Icon id="outputs" size={1.6} white />
             {/if}
 
+            <span class="windowLabel">{$outputDisplay ? (confirm ? "Confirm close" : "Close output") : "Open output"}</span>
             {#if $outputDisplay && confirm}
                 <div class="click_again" transition:slide>
                     <T id="menu.again_confirm" />
@@ -200,9 +202,13 @@
     div :global(button.display) {
         display: flex;
         justify-content: center;
-        min-width: 60px;
+        min-width: max-content;
     }
 
+    .windowLabel { margin-inline-start: 6px; white-space: nowrap; }
+    @media screen and (max-width: 960px) {
+        .top .windowLabel {display:none}
+    }
     .unsaved {
         position: absolute;
         left: 0;

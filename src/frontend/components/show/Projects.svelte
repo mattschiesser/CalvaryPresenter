@@ -95,6 +95,15 @@
     $: currentProjectPcoFolderId = $activeProject ? ($contentProviderData?.planningcenter?.availablePlans as { planId: string; serviceTypeId: string }[] | undefined)?.find((p) => p.planId === $activeProject)?.serviceTypeId : undefined
     $: currentProjectIsOnStage = !!$providerConnections.onstage && (currentProject?.origin === "onstage" || $activeProject?.startsWith("onstage_"))
 
+    import { calvarySunday } from "./calvarySunday"
+
+    function newSunday() {
+        const id = uid()
+        const project = calvarySunday(interactedFolder || "/")
+        history({ id: "UPDATE", newData: { data: project }, oldData: { id }, location: { page: "show", id: "project" } })
+        setTimeout(() => activeRename.set("project_" + id))
+    }
+
     function createProject(folder = false) {
         let parent = interactedFolder || ($folders[currentProject?.parent || ""] ? currentProject?.parent || "/" : "/")
         if (profile[parent] === "none" || tree.find((a) => a.id === parent)?.readOnly) parent = "/"
@@ -383,14 +392,16 @@
                     {#if recentlyUsedList.length}
                         <p style="margin-left: 42px;font-style: italic;opacity: 0.7;font-size: 1.08em;"><T id="info.recently_used" /></p>
                     {:else}
-                        <p style="max-width: 80%;font-size: 1.08em;display: flex;align-items: center;gap: 8px;">
+                        <p style="max-width: calc(100% - 66px);font-size: 1.08em;display: flex;align-items: center;gap: 8px;">
                             {#if currentProjectPcoFolderId}
                                 {@const hasUpdates = $pcoPlansWithUpdates.includes($activeProject || "")}
                                 <Icon id={hasUpdates ? "cloud_download" : "cloud"} title={hasUpdates ? "Changes available" : "Planning Center"} size={0.9} white />
                             {/if}
 
                             {#if currentProject?.name}
-                                {currentProject.name}
+                                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.9em;">
+                                    {currentProject.name.replace(/^Sunday Morning · ([A-Za-z]{3})[a-z]+ (\d{1,2}), (\d{4})$/, "Sun · $1 $2, $3")}
+                                </span>
                             {:else}
                                 <span style="opacity: 0.5;font-style: italic;"><T id="main.unnamed" /></span>
                             {/if}
@@ -549,6 +560,7 @@
 
             {#if addMenuOpen}
                 <div class="addMenu" transition:fade={{ duration: 80 }} role="none" on:click={() => (addMenuOpen = false)}>
+                    <MaterialButton variant="outlined" icon="project" on:click={newSunday}>Calvary Sunday</MaterialButton>
                     <MaterialButton variant="outlined" icon="project" title="<b>new.project</b><br>tooltip.project" on:click={() => createProject()}>
                         <T id="formats.project" />
                     </MaterialButton>

@@ -99,6 +99,9 @@ export enum Main {
     OUTPUT = "OUTPUT",
     DOES_MEDIA_EXIST = "DOES_MEDIA_EXIST",
     GET_THUMBNAIL = "GET_THUMBNAIL",
+    ESV_LOOKUP = "ESV_LOOKUP",
+    WORSHIP_TOOLS = "WORSHIP_TOOLS",
+    CALVARY_BACKDROPS = "CALVARY_BACKDROPS",
     SAVE_IMAGE = "SAVE_IMAGE",
     PDF_TO_IMAGE = "PDF_TO_IMAGE",
     READ_EXIF = "READ_EXIF",
@@ -211,6 +214,9 @@ export enum Main {
 }
 
 export interface MainSendPayloads {
+    [Main.ESV_LOOKUP]: import("../esvPassage").EsvRequest
+    [Main.WORSHIP_TOOLS]: "open" | "poll" | "close" | { service: string }
+    [Main.CALVARY_BACKDROPS]: { name?: string; jpeg?: string }
     // DEV
     [Main.LOG]: any
     /////
@@ -334,6 +340,9 @@ export interface MainSendPayloads {
 }
 
 export interface MainReturnPayloads {
+    [Main.ESV_LOOKUP]: Promise<import("../esvPassage").EsvResult>
+    [Main.WORSHIP_TOOLS]: Promise<import("../worshipPlan").PlanningResult>
+    [Main.CALVARY_BACKDROPS]: Promise<string[]>
     // DEV
     [Main.IS_DEV]: boolean
     [Main.GET_CACHE_PATH]: string

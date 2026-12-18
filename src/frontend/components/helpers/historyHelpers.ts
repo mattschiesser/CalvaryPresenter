@@ -452,7 +452,13 @@ export const _updaters = {
             // remove from stored project
             if (data.remember?.project && get(projects)[data.remember.project]?.shows) {
                 projects.update((a) => {
-                    a[data.remember.project].shows = a[data.remember.project].shows.filter((showRef) => showRef.id !== id)
+                    const project = a[data.remember.project]
+                    const slot = data.remember.calvarySlot
+                    const index = project.shows.findIndex(item => item.id === id)
+                    if (slot && index >= 0 && !project.shows.some(item => item.id === slot.id)) {
+                        project.shows[index] = slot
+                    }
+                    project.shows = project.shows.filter(showRef => showRef.id !== id)
                     return a
                 })
             }

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from "svelte"
-    import { activePopup, activeProject, projects, projectView, quickSearchActive, showRecentlyUsedProjects, shows, special, version } from "../../stores"
+    import { activeShow, activePopup, activeProject, projects, projectView, quickSearchActive, showRecentlyUsedProjects, shows, special, version } from "../../stores"
     import { history } from "../helpers/history"
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
@@ -39,6 +39,14 @@
         return finalText.replaceAll("\n", "<br>").replace(/\s+/g, " ").trim()
     }
 
+    $: project = !$projectView ? $projects[$activeProject || ""] : undefined
+    $: pending = (project?.shows || []).filter(item => item.type === "show_placeholder")
+    $: first = pending[0]
+    function openSlot() {
+        if (!first || !project) return
+        activeShow.set({ id: first.id, index: project.shows.indexOf(first), type: "show_placeholder" })
+    }
+
     let votd: string = ""
     onMount(async () => {
         if ($special.splashText) return
@@ -47,9 +55,17 @@
 </script>
 
 <Center class="context #splash">
-    <h1>FreeShow</h1>
+    <h1 style="color:#80bdff;font-size:clamp(22px,3vw,46px)">CalvaryPresenter</h1>
+    <p>Powered by FreeShow</p>
     <p style="opacity: 0.7;">v{$version}</p>
-    {#if $special.splashText}
+    {#if project && first}
+        <div class="setup">
+            <strong>{project.name}</strong>
+            <p>{pending.length} {pending.length === 1 ? "item needs" : "items need"} a show</p>
+            <button on:click={openSlot}>Set up {first.name || "next item"} →</button>
+            <p>Choose a show for an italicized item, then open Service desk to preview its slides.</p>
+        </div>
+    {:else if $special.splashText}
         <p style="padding-top: 30px">
             {@html extractLinksAndCleanText($special.splashText)}
             <span class="links" style="display: flex;flex-direction: column;align-items: center;">
@@ -99,6 +115,11 @@
 </Center>
 
 <style>
+    .setup { margin:20px auto 0; width:min(400px,90%); text-align:center; color:#c0cee2; }
+    .setup strong { font-size:1.2em; color:#f4f8ff; }
+    .setup p { margin:7px 0; line-height:1.45; }
+    .setup button { font:inherit; color:white; background:#205ea3; border:1px solid #568fd0; padding:10px 16px; margin:8px 0; border-radius:7px; cursor:pointer; }
+    .setup button:hover { background:#2872be; }
     h1 {
         font-size: 4em;
         overflow: initial;

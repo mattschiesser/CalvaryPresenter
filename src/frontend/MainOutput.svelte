@@ -26,9 +26,18 @@
     // $: outputStyle = getCurrentStyle($styles, $outputs[outputId]?.style)
 
     // enable output window dragging
+    let rehearsal = false
+    onMount(() => {
+        window.api.receive(OUTPUT, (msg: any) => {
+            if (msg?.channel !== "REHEARSAL") return
+            rehearsal = !!msg.data
+            enableOutputMove = false
+        }, "CALVARY_REHEARSAL")
+        return () => window.api.removeListener(OUTPUT, "CALVARY_REHEARSAL")
+    })
     let enableOutputMove = false
     function mousemoveOutput(e: MouseEvent) {
-        if ($outputs[outputId]?.boundsLocked || $special.hideCursor) return
+        if (rehearsal || $outputs[outputId]?.boundsLocked || $special.hideCursor) return
         if (e.ctrlKey || e.metaKey || e.target?.closest(".dragger")) enableOutputMove = true
         else enableOutputMove = false
     }
@@ -124,11 +133,18 @@
     $: if (outputId && $currentWindow === "output") queueCheck()
 </script>
 
+{#if rehearsal}
+    <div class="rehearsalBar">
+        <span>Rehearsal · Drag to move</span>
+        <button aria-label="Close rehearsal window" on:click={() => hideDisplay()}>Close ×</button>
+    </div>
+{/if}
 <div
+    class:rehearsal
     bind:this={rootEl}
     class="fill context #output_window"
     style="flex-direction: {getStyleResolution(resolution, width, height, 'fit').includes('width') && !Object.values($outputs)[0]?.stageOutput ? 'row' : 'column'};"
-    class:hideCursor={$special.hideCursor}
+    class:hideCursor={!rehearsal && $special.hideCursor}
     on:mousemove={mousemoveOutput}
     bind:offsetWidth={width}
     bind:offsetHeight={height}
@@ -164,6 +180,33 @@
 </div>
 
 <style>
+    .rehearsalBar {
+        height: 32px;
+        display: flex;
+        align-items: center;
+        background: #152237;
+        color: #dbeaff;
+        font: 500 13px system-ui;
+        user-select: none;
+    }
+    .rehearsalBar span {
+        -webkit-app-region: drag;
+        flex: 1;
+        padding: 5px 12px;
+        margin: 4px 0 0 6px;
+    }
+    .rehearsalBar button {
+        -webkit-app-region: no-drag;
+        cursor: pointer;
+        background: #273e5b;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        margin-right: 8px;
+        padding: 3px 9px;
+    }
+    .rehearsalBar button:hover {background: #943746}
+    .fill.rehearsal {height: calc(100% - 32px)}
     .presentCanvas {
         width: 100%;
         height: 100%;

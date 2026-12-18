@@ -1,4 +1,6 @@
 <script lang="ts">
+    import WorshipTools from "./WorshipTools.svelte"
+    import SundayTools from "./SundayTools.svelte"
     import { createEventDispatcher, onDestroy, onMount } from "svelte"
     import { fade } from "svelte/transition"
     import type { ProjectShowRef, Tree } from "../../../types/Projects"
@@ -18,7 +20,7 @@
     import { getExtension, getFileName, getMediaType, removeExtension } from "../helpers/media"
     import T from "../helpers/T.svelte"
     import { joinTimeBig } from "../helpers/time"
-    import FloatingInputs from "../input/FloatingInputs.svelte"
+
     import MaterialButton from "../inputs/MaterialButton.svelte"
     import ShowButton from "../inputs/ShowButton.svelte"
     import Autoscroll from "../system/Autoscroll.svelte"
@@ -513,15 +515,24 @@
         </div>
     {/if}
 
-    <FloatingInputs gradient style="width: 50px;height: 50px;border: none;">
-        <!-- {addMenuOpen ? 'border-color: white;' : ''} -->
-        <MaterialButton class="addButton" title={addMenuOpen ? "actions.close" : "context.addToProject"} style="width: 50px;height: 50px;" on:click={() => (addMenuOpen = !addMenuOpen)} on:dblclick={() => (addMenuOpen ? null : addSection())}>
-            <Icon id="add" size={1.5} style={addMenuOpen ? "transform: rotate(135deg);" : ""} white />
-        </MaterialButton>
-    </FloatingInputs>
+    {#if !isTemplate && currentProject}
+        {#key projectId}
+            <WorshipTools project={currentProject} {projectId} />
+            <SundayTools project={currentProject} {projectId} />
+        {/key}
+    {/if}
+    <div class="projectFooter">
+        <button class="addButton" aria-expanded={addMenuOpen} on:click={() => addMenuOpen = !addMenuOpen}>
+            {addMenuOpen ? "Close menu" : "Library & more"}
+        </button>
+    </div>
+
 {/if}
 
 <style>
+    .projectFooter { flex:none; padding:7px 10px; background:#142236; }
+    .projectFooter button { background:#224d7c; color:#edf6ff; border:1px solid #4073ab; border-radius:6px; font:inherit; width:100%; padding:7px; cursor:pointer; }
+    .projectFooter button:hover { background:#2e649b; }
     .list {
         position: relative;
         display: flex;
@@ -553,7 +564,7 @@
 
     .list#projectArea :global(.droparea) {
         /* "new section" button */
-        padding-bottom: 57px;
+        padding-bottom: 10px;
     }
 
     .listSection :global(button) {
@@ -621,7 +632,7 @@
 
     .addMenu {
         position: absolute;
-        bottom: 70px; /* 10px + 50px + 10px */
+        bottom: 54px;
         right: 12px;
 
         display: flex;

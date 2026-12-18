@@ -164,7 +164,8 @@ function getSortedLayoutSlides(show: Show) {
     let slides = keysToID(clone(show.slides || {}))
     if (Object.keys(show.layouts || {}).length > 1) return slides
 
-    const layoutSlides = (Object.values(show.layouts || {})[0]?.slides || []).filter(Boolean).map(({ id }) => id)
+    const layout = Object.values(show.layouts || {})[0]
+    const layoutSlides = layout?.songSectionOrder || (layout?.slides || []).filter(Boolean).map(({ id }) => id)
     if (!layoutSlides.length) return slides
 
     slides = slides.sort((a, b) => {

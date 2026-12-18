@@ -1,7 +1,10 @@
+import { esvLookup } from "../esvLookup"
+import { planning } from "../worshipTools"
 import * as Sentry from "@sentry/electron/main"
 import type { BrowserWindow, DesktopCapturerSource } from "electron"
 import { app, desktopCapturer, screen, shell, systemPreferences } from "electron"
 import fs from "fs"
+import { createHash } from "crypto"
 import os from "os"
 import path from "path"
 import { getMainWindow, isProd, mainWindow, maximizeMain, setGlobalMenu } from ".."
@@ -133,6 +136,28 @@ export const mainResponses: MainResponses = {
     // MEDIA
     [Main.DOES_MEDIA_EXIST]: (data) => doesMediaExist(data),
     [Main.GET_THUMBNAIL]: async (data) => await getThumbnail(data),
+    [Main.ESV_LOOKUP]: (action,e) => esvLookup(action,e.sender.id===getMainWindow()?.webContents.id && e.senderFrame===e.sender.mainFrame),
+    [Main.WORSHIP_TOOLS]: (action,e) => planning(action,getMainWindow(),e.sender.id),
+    [Main.CALVARY_BACKDROPS]: async ({name,jpeg}) => {
+        try {
+            const folder = getDataFolderPath("onlineMedia","Calvary Backgrounds")
+            if (jpeg === undefined) {
+                return (await fs.promises.readdir(folder,{withFileTypes:true}))
+                    .filter(file=>file.isFile() && /-[a-f0-9]{20}\.jpg$/.test(file.name))
+                    .map(file=>path.join(folder,file.name)).sort()
+            }
+            const prefix = "data:image/jpeg;base64,"
+            if (!jpeg.startsWith(prefix) || jpeg.length > 12000000) return []
+            const bytes = Buffer.from(jpeg.slice(prefix.length),"base64")
+            if (bytes[0]!==255 || bytes[1]!==216 || bytes[2]!==255) return []
+            const hash = createHash("sha256").update(bytes).digest("hex").slice(0,20)
+            const title = (name || "").replace(/[^a-zA-Z0-9]+/g,"_").slice(0,60) || "Background"
+            const file = path.join(folder,title+"-"+hash+".jpg")
+            try { await fs.promises.writeFile(file,bytes,{flag:"wx"}) }
+            catch (err:any) { if (err.code!=="EEXIST" || !(await fs.promises.lstat(file)).isFile()) return [] }
+            return [file]
+        } catch { return [] }
+    },
     [Main.SAVE_IMAGE]: (data) => saveImage(data),
     [Main.PDF_TO_IMAGE]: (data) => pdfToImage(data),
     [Main.READ_EXIF]: (data) => readExifData(data),

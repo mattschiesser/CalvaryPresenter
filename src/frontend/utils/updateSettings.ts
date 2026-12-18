@@ -262,6 +262,10 @@ export function updateThemeValues(themeValues: Themes) {
     if (!themeValues?.colors) return
 
     Object.entries(themeValues.colors || {}).forEach(([key, value]) => document.documentElement.style.setProperty("--" + key, value))
+    if (themeValues.colors.secondary?.toLowerCase() === "#f0008c") {
+        document.documentElement.style.setProperty("--secondary", "#59aaff")
+        document.documentElement.style.setProperty("--secondary-opacity", "rgb(89 170 255 / 45%)")
+    }
     Object.entries(themeValues.font || {}).forEach(([key, value]) => {
         if (key === "family" && (!value || value === "sans-serif")) value = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif'
         document.documentElement.style.setProperty("--font-" + key, value)

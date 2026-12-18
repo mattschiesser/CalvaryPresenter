@@ -72,6 +72,10 @@
 
 <DropArea id="project" hoverTimeout={150}>
     <Center>
+        {#if project && !isTemplate && activeItem?.name}
+            <h2 style="color:#90c9ff;margin-bottom:12px">{activeItem.name}</h2>
+            <p style="margin-bottom:18px">Use Fill item below the service order to create content, or select an existing show here.</p>
+        {/if}
         {#if project}
             <div style="display: flex;gap: 4px;">
                 <MaterialButton variant={isTemplate ? "outlined" : "contained"} icon="slide" style="font-size: 1.1em;" on:click={selectShow}>

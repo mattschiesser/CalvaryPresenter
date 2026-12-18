@@ -279,7 +279,7 @@ export class OutputLifecycle {
         if (isMac && !osr) window.minimize()
 
         window.once("show", () => {
-            if (options.alwaysOnTop) setOutputAlwaysOnTop(window, true)
+            if (options.alwaysOnTop && !OutputHelper.getOutput(id)?.rehearsal) setOutputAlwaysOnTop(window, true)
         })
 
         loadWindowContent(window, "output")
@@ -1596,6 +1596,9 @@ export class OutputLifecycle {
     }
 
     static setWindowListeners(window: BrowserWindow, { id, name }: { [key: string]: string }) {
+        window.webContents.on("did-finish-load", () => {
+            if (OutputHelper.getOutput(id)?.rehearsal) window.webContents.send(OUTPUT, { channel: "REHEARSAL", data: true })
+        })
         window.on("ready-to-show", () => {
             // focus back on main window if output window is not on top
             const mainWindow = getMainWindow()
@@ -1612,6 +1615,7 @@ export class OutputLifecycle {
         // Argument of type '"move"' is not assignable to parameter of type '"will-resize"'.
         // @ts-ignore
         window.on("move", (e: Electron.Event) => {
+            if (OutputHelper.getOutput(id)?.rehearsal) return
             if (!OutputHelper.Bounds.moveEnabled || OutputHelper.Bounds.updatingBounds || OutputHelper.getOutput(id).boundsLocked) return e.preventDefault()
 
             const bounds = window.getBounds()
@@ -1620,6 +1624,7 @@ export class OutputLifecycle {
 
         // @ts-ignore
         window.on("resize", (e: Electron.Event) => {
+            if (OutputHelper.getOutput(id)?.rehearsal) return
             if (OutputHelper.Bounds.moveEnabled || OutputHelper.Bounds.updatingBounds || OutputHelper.getOutput(id).boundsLocked) return e.preventDefault()
 
             const bounds = window.getBounds()
@@ -1632,7 +1637,7 @@ export class OutputLifecycle {
         if (!output || !output.window || output.window.isDestroyed()) return
 
         const locked = output.boundsLocked === true || output.invisible === true
-        const movable = OutputHelper.Bounds.moveEnabled && !locked
+        const movable = (output.rehearsal || OutputHelper.Bounds.moveEnabled) && !locked
 
         output.window.setResizable(movable)
         output.window.setMovable(movable)
@@ -1642,7 +1647,7 @@ export class OutputLifecycle {
             output.window.setMinimumSize(bounds.width, bounds.height)
             output.window.setMaximumSize(bounds.width, bounds.height)
         } else {
-            output.window.setMinimumSize(0, 0)
+            output.window.setMinimumSize(output.rehearsal ? 300 : 0, output.rehearsal ? 190 : 0)
             output.window.setMaximumSize(99999, 99999)
         }
     }
