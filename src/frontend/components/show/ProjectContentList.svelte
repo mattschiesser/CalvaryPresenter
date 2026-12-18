@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { sermonStatus } from "../../audio/sermon"
     import WorshipTools from "./WorshipTools.svelte"
     import SundayTools from "./SundayTools.svelte"
     import { createEventDispatcher, onDestroy, onMount } from "svelte"
@@ -320,6 +321,9 @@
                                             <p style="min-height: 10px;max-width: 97%;">
                                                 {#if show.name?.length}
                                                     {show.name}
+                                                    {#if show.name.trim().toLowerCase() === "sermon" && ($sermonStatus === "Armed" || $sermonStatus.startsWith("●"))}
+                                                        <span style="color:#ff9393;font-weight:600;margin-left:8px">{$sermonStatus === "Armed" ? "● Auto record" : "● Recording"}</span>
+                                                    {/if}
                                                 {:else}
                                                     <span style="opacity: 0.5;"><T id="main.unnamed" /></span>
                                                 {/if}

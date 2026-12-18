@@ -13,6 +13,7 @@
     import MenuBar from "./components/main/MenuBar.svelte"
     import Popup from "./components/main/Popup.svelte"
     import ProfileSelector from "./components/main/ProfileSelector.svelte"
+    import SermonRecorder from "./components/show/SermonRecorder.svelte"
     import Recorder from "./components/main/Recorder.svelte"
     import StatusIndicator from "./components/main/StatusIndicator.svelte"
     import Toast from "./components/main/Toast.svelte"
@@ -88,6 +89,7 @@
             <QuickSearch />
             <Toast />
             <StatusIndicator />
+            <SermonRecorder />
             <Recorder />
             <Guide />
             <ProgressPanel />

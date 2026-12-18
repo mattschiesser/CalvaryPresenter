@@ -2,6 +2,7 @@ import { get } from "svelte/store"
 import { Main } from "../../types/IPC/Main"
 import type { Projects } from "../../types/Projects"
 import type { Shows } from "../../types/Show"
+import { sermonControls } from "../audio/sermon"
 import { stopAllChannelRecordings } from "../audio/audioChannelRecorder"
 import { customActionActivation } from "../components/actions/actions"
 import { stopMediaRecorder } from "../components/drawer/live/recorder"
@@ -381,6 +382,7 @@ export async function closeApp() {
         await timeout(stopRemoteController(), 500)
         autoDisableRemoteController()
 
+        await timeout(sermonControls.shutdown(), 4000)
         await timeout(stopMediaRecorder(), 3000)
         await timeout(stopAllChannelRecordings(), 3000)
     } catch (e) {
