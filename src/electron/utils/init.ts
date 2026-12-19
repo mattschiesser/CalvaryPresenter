@@ -29,7 +29,7 @@ export function mainWindowInitialize() {
     // require("../servers")
 
     // set app title to app name
-    if (isWindows) app.setAppUserModelId(app.name)
+    if (isWindows) app.setAppUserModelId(app.name.toLowerCase() === "calvarypresenter" ? "org.calvarybaptist.calvarypresenter" : app.name)
 
     OutputHelper.init()
 

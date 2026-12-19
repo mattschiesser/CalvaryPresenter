@@ -1,0 +1,33 @@
+extends: config/building/electron-builder.yaml
+
+appId: org.calvarybaptist.calvarypresenter
+productName: CalvaryPresenter
+artifactName: CalvaryPresenter-${version}-win-${arch}-setup.${ext}
+copyright: Copyright © CalvaryPresenter contributors
+directories:
+    output: dist/calvary-windows
+extraMetadata:
+    name: calvarypresenter
+    productName: CalvaryPresenter
+    description: Calvary Baptist Church presentation and worship service software
+    repository: https://github.com/mattschiesser/CalvaryPresenter
+publish: null
+afterSign: null
+
+win:
+    target:
+        - target: nsis
+          arch: [x64]
+    icon: config/building/calvary-icon.png
+    azureSignOptions: null
+    signAndEditExecutable: true
+
+nsis:
+    oneClick: false
+    perMachine: false
+    allowToChangeInstallationDirectory: true
+    createDesktopShortcut: true
+    createStartMenuShortcut: true
+    shortcutName: CalvaryPresenter
+    deleteAppDataOnUninstall: false
+    runAfterFinish: false
